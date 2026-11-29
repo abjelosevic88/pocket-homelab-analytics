@@ -6,7 +6,7 @@ import { api, V1 } from '../lib/api'
 import { useData } from '../lib/data'
 import type { Hit, SameVisitor, Visit, VisitDetail } from '../lib/types'
 import { RANGES, countryName, eventLabel, deviceIcon, flag, fmtDur, fmtMoney, fmtSpeed, isHosting, languageName, rate, useView } from '../lib/analytics'
-import { fmtDateTime } from '../lib/format'
+import { fmtDateTime, fmtTime } from '../lib/format'
 import { Empty, Loading, type MenuItem, MenuButton, Modal, useToast } from '../components/ui'
 import { Icon } from '../components/icons'
 import { useCrumb } from '../components/Layout'
@@ -59,7 +59,7 @@ export default function Visits() {
             <span className="vr-path ellipsis"><b>{v.entry}</b>{v.pageviews > 1 && <span className="muted"> → {v.pageviews - 1} more{v.exit !== v.entry ? ` · left from ${v.exit}` : ''}</span>}</span>
             <span className="vr-meta muted small ellipsis"><span className="flag">{flag(v.country)}</span>{v.city || countryName(v.country)} · <Icon name={deviceIcon(v.device)} size={12} /> {v.browser} · {v.source}{v.network ? ` · ${v.network}` : ''}{v.ip ? ` · ${v.ip}` : ''}</span>
             {v.no_sign ? <span className="vr-dur" title={ROBOT_TIP}><span className="badge warn">{ROBOT}</span></span>
-              : v.pageviews <= 1 && !v.events && v.engaged < 1000 && now - v.last < 1800 ? <span className="vr-dur muted small" title="Their time on the page arrives when they leave it. If none comes within 30 minutes, the visit is marked as a likely robot.">…</span>
+              : waiting(v, now) ? <span className="vr-dur muted small" title={WAIT_TIP}>no time yet</span>
               : <span className="vr-dur muted small tnum">{fmtDur(v.last - v.started || v.engaged / 1000)}</span>}
           </button>
         ))}
@@ -74,6 +74,11 @@ export default function Visits() {
 const ROBOT = 'Likely robot'
 const ROBOT_WHY = 'One page, no time on it, no scrolling: a browser that nobody looked at.'
 const ROBOT_TIP = `${ROBOT_WHY} Robots that run a real browser do this, often through home internet connections so they look like people. Now and then it is someone who closed the page within a second.`
+
+// one page and no time yet, while the visit may still be going on: the time
+// on a page arrives when it is left, so it is too early to tell
+const waiting = (v: Visit, now: number) => !v.no_sign && v.pageviews <= 1 && !v.events && v.engaged < 1000 && now - v.last < 1800
+const WAIT_TIP = 'The browser sends the time on a page when the page is closed.'
 
 // ---- one visit as a story: the pages are the steps, and what the person
 // did on a page sits under it ----
@@ -229,6 +234,7 @@ function VisitSheet({ siteID, visitID, identify, forgetDays, onOpen, onClose }: 
           {(v.client_id || v.ip) && <span title={v.client_id ? 'Known by the ID their browser keeps' : 'Known by the IP address only: someone else at the same address looks the same'}><Icon name="user" size={13} />{n ? `${ORD(n + 1)} visit · first ${day(data.first_seen || v.started)}` : 'First visit'}</span>}
         </div>
         {v.no_sign && <div className="callout warn robots-note"><Icon name="eye-off" size={15} /><span><b>{ROBOT}.</b> {ROBOT_TIP}</span></div>}
+        {waiting(v, Date.now() / 1000) && !data.hits.some(h => h.scroll > 0) && <div className="callout robots-note"><Icon name="clock" size={15} /><span><b>No time yet.</b> {WAIT_TIP} If none comes by {fmtTime(new Date((v.last + 1800) * 1000))}, this visit is marked as a likely robot.</span></div>}
         <VisitStory visit={v} hits={data.hits} />
         {known && <WhoDetails v={v} host={data.host} copy={copy} />}
         {data.others && data.others.length > 0 && <OtherVisits list={data.others} total={n} onOpen={onOpen} />}
