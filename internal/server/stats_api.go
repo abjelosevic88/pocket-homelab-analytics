@@ -300,12 +300,12 @@ func (s *Server) handleVisits(w http.ResponseWriter, r *http.Request) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	visits, total, err := s.store.ListVisits(r.Context(), q, limit, max(queryInt(r, "offset"), 0))
+	visits, total, noSign, err := s.store.ListVisits(r.Context(), q, limit, max(queryInt(r, "offset"), 0))
 	if err != nil {
 		s.fail(w, err, "visits")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"visits": visits, "total": total})
+	writeJSON(w, http.StatusOK, map[string]any{"visits": visits, "total": total, "no_sign": noSign})
 }
 
 func (s *Server) handleVisit(w http.ResponseWriter, r *http.Request) {
@@ -366,13 +366,13 @@ func (s *Server) handleExportCSV(w http.ResponseWriter, r *http.Request) {
 	cw := csv.NewWriter(w)
 	defer cw.Flush()
 	if dim == "" {
-		visits, _, err := s.store.ListVisits(ctx, q, 100000, 0)
+		visits, _, _, err := s.store.ListVisits(ctx, q, 100000, 0)
 		if err != nil {
 			return
 		}
 		loc := s.zoneOf(ctx, site)
 		_ = cw.Write([]string{"started", "seconds", "pages", "events", "entry", "exit", "source", "channel", "referrer", "utm_source", "utm_medium", "utm_campaign", "country", "region", "city", "device", "browser", "os", "language",
-			"ip", "network", "asn", "postal", "lat", "lon", "browser_id", "user_agent", "referrer_url", "details"})
+			"ip", "network", "asn", "postal", "lat", "lon", "browser_id", "user_agent", "referrer_url", "details", "likely_robot"})
 		ff := func(f *float64) string {
 			if f == nil {
 				return ""
@@ -382,7 +382,7 @@ func (s *Server) handleExportCSV(w http.ResponseWriter, r *http.Request) {
 		for _, v := range visits {
 			_ = cw.Write([]string{time.Unix(v.Started, 0).In(loc).Format("2006-01-02 15:04:05"), strconv.FormatInt(v.Last-v.Started, 10), strconv.Itoa(v.Pageviews), strconv.Itoa(v.Events),
 				v.Entry, v.Exit, v.Source, v.Channel, v.Referrer, v.UTMSource, v.UTMMedium, v.UTMCampaign, v.Country, v.Region, v.City, v.Device, v.Browser, v.OS, v.Language,
-				v.IP, v.Network, strconv.FormatInt(v.ASN, 10), v.Postal, ff(v.Lat), ff(v.Lon), v.ClientID, v.Agent, v.RefURL, string(v.Details)})
+				v.IP, v.Network, strconv.FormatInt(v.ASN, 10), v.Postal, ff(v.Lat), ff(v.Lon), v.ClientID, v.Agent, v.RefURL, string(v.Details), strconv.FormatBool(v.NoSign)})
 		}
 		return
 	}

@@ -83,7 +83,7 @@ export const DIM_LABEL: Record<string, string> = {
   browser_version: 'Browser version', os: 'System', os_version: 'System version', language: 'Language', hostname: 'Host', page: 'Page', entry: 'Entry page',
   exit: 'Exit page', event: 'Event', goal: 'Goal', outbound: 'Link', download: 'File', click: 'Clicked',
   contact: 'Email or phone', form: 'Form', search: 'Searched for', notfound: 'Missing page', prop: 'Detail', from: 'The page with the link',
-  network: 'Network', ip: 'IP address', postal: 'Postal code', returning: 'New or returning', screen: 'Screen', timezone: 'Time zone',
+  network: 'Network', ip: 'IP address', postal: 'Postal code', returning: 'New or returning', screen: 'Screen', timezone: 'Time zone', person: 'Person or robot',
 }
 
 // Owners of data centres and clouds: a visit from one is a server, a VPN or a robot, rarely a person at home.
@@ -110,7 +110,7 @@ export function valueLabel(dim: string, v: string): string {
   return v
 }
 
-export const FILTERABLE = new Set(['source', 'channel', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'country', 'region', 'city', 'device', 'browser', 'os', 'language', 'page', 'entry', 'exit', 'event', 'hostname', 'network', 'ip', 'postal', 'returning', 'screen', 'timezone'])
+export const FILTERABLE = new Set(['source', 'channel', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'country', 'region', 'city', 'device', 'browser', 'os', 'language', 'page', 'entry', 'exit', 'event', 'hostname', 'network', 'ip', 'postal', 'returning', 'screen', 'timezone', 'person'])
 
 export const RANGES: { key: string; label: string; hint?: string }[] = [
   { key: 'today', label: 'Today', hint: 'D' }, { key: 'yesterday', label: 'Yesterday', hint: 'E' }, { key: '7d', label: 'Last 7 days', hint: 'W' },

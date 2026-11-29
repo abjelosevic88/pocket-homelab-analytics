@@ -506,11 +506,14 @@ b.ellipsis, span.ellipsis { display: block; }
 
 /* visits */
 .visit-list { display: flex; flex-direction: column; padding: 4px; }
-.visit-row { display: grid; grid-template-columns: 150px minmax(0, 1.4fr) minmax(0, 1fr) 70px; gap: 12px; align-items: center; padding: 9px 10px; border: 0; background: none; font: inherit; font-size: 13.5px; color: var(--text); text-align: left; border-radius: var(--radius-sm); cursor: pointer; }
+.visit-row { display: grid; grid-template-columns: 150px minmax(0, 1.4fr) minmax(0, 1fr) 96px; gap: 12px; align-items: center; padding: 9px 10px; border: 0; background: none; font: inherit; font-size: 13.5px; color: var(--text); text-align: left; border-radius: var(--radius-sm); cursor: pointer; }
 .visit-row:hover { background: var(--hover); }
 .visit-row + .visit-row { border-top: 1px solid var(--hairline); }
 .vr-meta { display: flex; align-items: center; gap: 4px; }
 .vr-dur { text-align: right; }
+.robots-note { align-items: center; margin: 0 0 12px; }
+.robots-note > .icon { margin-top: 0; }
+.robots-note .btn { flex: none; }
 /* one visit: who it was in a few chips, then a table of its pages in order, a bar for the time on each */
 .vt-when { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
 .vt-when .muted { font-weight: 400; }
@@ -648,7 +651,7 @@ b.ellipsis, span.ellipsis { display: block; }
 .visit-row .vr-meta, .feed-row .feed-who, .feed-row .feed-what { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
 .visit-row .vr-meta > .icon, .visit-row .vr-meta > .flag, .feed-row .feed-who > .icon, .feed-row .feed-who > .flag, .feed-row .feed-what > .icon { flex: none; }
 .visit-row .vr-meta > .flag, .feed-row .feed-who > .flag { margin-right: 2px; }
-@media (min-width: 900px) { .visit-row { grid-template-columns: 178px minmax(0, 1.4fr) minmax(0, 1fr) 70px; } .vr-when { white-space: nowrap; } }
+@media (min-width: 900px) { .visit-row { grid-template-columns: 178px minmax(0, 1.4fr) minmax(0, 1fr) 96px; } .vr-when { white-space: nowrap; } }
 @media (max-width: 767px) {
   /* a goal's name comes first on a phone: with money shown, the rate waits for a wider screen */
   .rows.has-money .num.rate { display: none; }

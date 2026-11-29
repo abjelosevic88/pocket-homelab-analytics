@@ -74,6 +74,7 @@
 - **Campaign links**: a small builder for links that say where a visit came from (a newsletter, a QR code, an ad).
 - **Filters everywhere**: click any row and the whole page shows only those visits. The address keeps the view, so it can be shared.
 - **Visits one by one** and **right now**: the pages of each visit in order, and the people on the site this minute.
+- **Likely robots**: a visit with one page, no time on it and no scrolling is marked “Likely robot” once it is over. These are often robots that run a real browser through home internet connections. Hide them on the Visits page (the site page follows), or see the split under What they used → People or robots.
 - **Pocket AI explains** a period in plain words, and you can keep that as a note or a task.
 - **Messages**: a weekly report (also by email through Pocket Mail), a note when far more people come than usual, and one when a site that usually has visitors goes quiet for a day.
 - **Private by design**: no cookies, and nothing stored that identifies a person. Robots are left out. Your own visits stay out too: list your addresses (Add the address I am on now), or use the link that stops counting one browser.

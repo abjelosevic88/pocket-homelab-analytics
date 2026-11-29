@@ -21,12 +21,13 @@ export default function Visits() {
   const [sp, setSp] = useSearchParams()
   const [list, setList] = useState<Visit[] | null>(null)
   const [total, setTotal] = useState(0)
+  const [noSign, setNoSign] = useState(0)
   const [busy, setBusy] = useState(false)
   useCrumb(site ? `${site.label} · visits` : undefined)
   useEffect(() => {
     let on = true
     setList(null)
-    api.get<{ visits: Visit[]; total: number }>(`${V1}/sites/${id}/visits?${view.query}&limit=${PAGE}`).then(r => { if (on) { setList(r.visits); setTotal(r.total) } }).catch(() => { if (on) setList([]) })
+    api.get<{ visits: Visit[]; total: number; no_sign: number }>(`${V1}/sites/${id}/visits?${view.query}&limit=${PAGE}`).then(r => { if (on) { setList(r.visits); setTotal(r.total); setNoSign(r.no_sign || 0) } }).catch(() => { if (on) setList([]) })
     return () => { on = false }
   }, [id, view.query])
   const more = () => {
@@ -36,23 +37,30 @@ export default function Visits() {
   }
   const open = Number(sp.get('visit') || 0)
   const setOpen = (v: number) => setSp(prev => { const q = new URLSearchParams(prev); if (v) q.set('visit', String(v)); else q.delete('visit'); return q }, { replace: true })
+  const hiding = view.filters.some(f => f.dim === 'person' && f.not && f.value === ROBOT)
+  const others = view.filters.filter(f => f.dim !== 'person').length
+  const now = Date.now() / 1000
   const rangeItems: MenuItem[] = RANGES.map(r => ({ label: r.label, checked: view.range === r.key, onSelect: () => view.setRange(r.key) }))
   return (
     <div className="page">
       <div className="page-head row">
         <div className="grow">
           <h1 className="page-title">Visits</h1>
-          <p className="muted small">{list ? `${total.toLocaleString()} ${total === 1 ? 'visit' : 'visits'}` : ' '}{view.filters.length ? ' with the filters from the site page' : ''}. A visit is one person's pages with less than 30 minutes between them.</p>
+          <p className="muted small">{list ? `${total.toLocaleString()} ${total === 1 ? 'visit' : 'visits'}` : ' '}{others ? ' with the filters from the site page' : ''}. A visit is one person's pages with less than 30 minutes between them.</p>
         </div>
         <MenuButton label="Time range" className="btn range-btn" items={rangeItems} align="right" width={200}><Icon name="calendar" size={15} />{RANGES.find(r => r.key === view.range)?.label || 'Dates'}<Icon name="chevron-down" size={14} /></MenuButton>
       </div>
+      {list && hiding ? <div className="callout robots-note"><Icon name="eye-off" size={15} /><span className="grow">Likely robots are hidden, here and on the site page.</span><button type="button" className="btn ghost sm" onClick={() => view.removeFilter('person')}>Show them</button></div>
+        : list && noSign > 0 && <div className="callout warn robots-note"><Icon name="eye-off" size={15} /><span className="grow"><b>{noSign.toLocaleString()} of {total.toLocaleString()} look like robots.</b> {ROBOT_WHY}</span><button type="button" className="btn sm" onClick={() => view.addFilter('person', ROBOT, true)}>Hide them</button></div>}
       {!list ? <Loading /> : !list.length ? <Empty title="No visits in this time" icon="activity" /> : <div className="card visit-list">
         {list.map(v => (
           <button key={v.id} type="button" className="visit-row" onClick={() => setOpen(v.id)}>
             <span className="vr-when tnum">{fmtDateTime(new Date(v.started * 1000).toISOString())}</span>
             <span className="vr-path ellipsis"><b>{v.entry}</b>{v.pageviews > 1 && <span className="muted"> → {v.pageviews - 1} more{v.exit !== v.entry ? ` · left from ${v.exit}` : ''}</span>}</span>
             <span className="vr-meta muted small ellipsis"><span className="flag">{flag(v.country)}</span>{v.city || countryName(v.country)} · <Icon name={deviceIcon(v.device)} size={12} /> {v.browser} · {v.source}{v.network ? ` · ${v.network}` : ''}{v.ip ? ` · ${v.ip}` : ''}</span>
-            <span className="vr-dur muted small tnum">{fmtDur(v.last - v.started || v.engaged / 1000)}</span>
+            {v.no_sign ? <span className="vr-dur" title={ROBOT_TIP}><span className="badge warn">{ROBOT}</span></span>
+              : v.pageviews <= 1 && !v.events && v.engaged < 1000 && now - v.last < 1800 ? <span className="vr-dur muted small" title="Their time on the page arrives when they leave it. If none comes within 30 minutes, the visit is marked as a likely robot.">…</span>
+              : <span className="vr-dur muted small tnum">{fmtDur(v.last - v.started || v.engaged / 1000)}</span>}
           </button>
         ))}
         {list.length < total && <button type="button" className="panel-more" disabled={busy} onClick={more}>{busy ? 'Loading…' : `Show ${Math.min(PAGE, total - list.length)} more`}</button>}
@@ -61,6 +69,11 @@ export default function Visits() {
     </div>
   )
 }
+
+// a visit with one page, no time on it, no scrolling and nothing done (the server decides: noSignExpr)
+const ROBOT = 'Likely robot'
+const ROBOT_WHY = 'One page, no time on it, no scrolling: a browser that nobody looked at.'
+const ROBOT_TIP = `${ROBOT_WHY} Robots that run a real browser do this, often through home internet connections so they look like people. Now and then it is someone who closed the page within a second.`
 
 // ---- one visit as a story: the pages are the steps, and what the person
 // did on a page sits under it ----
@@ -215,6 +228,7 @@ function VisitSheet({ siteID, visitID, identify, forgetDays, onOpen, onClose }: 
           {v.network && <span title={v.asn ? `AS${v.asn}` : undefined}><Icon name="layers" size={13} />{v.network}{isHosting(v.network) && <span className="badge warn">data centre / VPN</span>}</span>}
           {(v.client_id || v.ip) && <span title={v.client_id ? 'Known by the ID their browser keeps' : 'Known by the IP address only: someone else at the same address looks the same'}><Icon name="user" size={13} />{n ? `${ORD(n + 1)} visit · first ${day(data.first_seen || v.started)}` : 'First visit'}</span>}
         </div>
+        {v.no_sign && <div className="callout warn robots-note"><Icon name="eye-off" size={15} /><span><b>{ROBOT}.</b> {ROBOT_TIP}</span></div>}
         <VisitStory visit={v} hits={data.hits} />
         {known && <WhoDetails v={v} host={data.host} copy={copy} />}
         {data.others && data.others.length > 0 && <OtherVisits list={data.others} total={n} onOpen={onOpen} />}

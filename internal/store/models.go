@@ -140,6 +140,7 @@ type Visit struct {
 	OS             string `json:"os"`
 	OSVersion      string `json:"os_version"`
 	Language       string `json:"language"`
+	NoSign         bool   `json:"no_sign,omitempty"` // one page, no time, no scrolling: likely a robot (see noSignExpr)
 	// who it was (sites with options.identify; empty otherwise)
 	IP       string          `json:"ip,omitempty"`
 	Network  string          `json:"network,omitempty"`

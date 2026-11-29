@@ -32,7 +32,7 @@ var visitCols = map[string]string{
 	"utm_campaign": "utm_campaign", "utm_content": "utm_content", "utm_term": "utm_term", "country": "country", "region": "region",
 	"city": "city", "device": "device", "browser": "browser", "browser_version": "browser_version", "os": "os", "os_version": "os_version",
 	"entry": "entry", "exit": "exit", "language": "language", "hostname": "hostname",
-	"network": "network", "ip": "ip", "postal": "postal", "returning": "returning", "screen": "screen", "timezone": "timezone",
+	"network": "network", "ip": "ip", "postal": "postal", "returning": "returning", "screen": "screen", "timezone": "timezone", "person": "person",
 }
 
 // returningExpr says whether a visit's browser (its own ID) or, without
@@ -40,11 +40,32 @@ var visitCols = map[string]string{
 const returningExpr = `(CASE WHEN v.client_id = '' AND v.ip = '' THEN '' WHEN EXISTS (SELECT 1 FROM visits p WHERE p.site_id = v.site_id AND p.started < v.started AND p.id <> v.id AND
 	((v.client_id <> '' AND p.client_id = v.client_id) OR (v.client_id = '' AND p.ip = v.ip))) THEN 'Returning' ELSE 'New' END)`
 
+// Values of the "person" dimension.
+const (
+	PersonYes = "Person"
+	PersonNo  = "Likely robot"
+)
+
+// noSignExpr is a visit that showed no sign of a person: one page, no time
+// on it, no scrolling and nothing done, and long enough ago (30 minutes,
+// when a visit ends) that the time it was looked at would have arrived —
+// the script sends it when the page is left. Robots that run a real browser
+// (often through people's home connections, so the network looks fine)
+// look like this; so does someone who closed the page within a second.
+const noSignExpr = `(v.pageviews <= 1 AND v.events = 0 AND v.engaged < 1000 AND v.last < CAST(strftime('%s','now') AS INTEGER) - 1800
+	AND NOT EXISTS (SELECT 1 FROM hits hs WHERE hs.visit_id = v.id AND hs.scroll > 0))`
+
+// personExpr is "Person", "Likely robot", or "" while a visit may still be going on.
+const personExpr = `(CASE WHEN ` + noSignExpr + ` THEN '` + PersonNo + `' WHEN v.engaged >= 1000 OR v.pageviews > 1 OR v.events > 0
+	OR EXISTS (SELECT 1 FROM hits hs WHERE hs.visit_id = v.id AND hs.scroll > 0) THEN '` + PersonYes + `' ELSE '' END)`
+
 // dimExpr is the SQL for a dimension stored on (or worked out from) a visit v.
 func dimExpr(col string) string {
 	switch col {
 	case "returning":
 		return returningExpr
+	case "person":
+		return personExpr
 	case "screen", "timezone": // what the browser said about itself (details JSON)
 		return "COALESCE(json_extract(CASE WHEN json_valid(v.details) THEN v.details END, '$." + col + "'), '')"
 	}
@@ -295,7 +316,7 @@ type Row struct {
 // Dims a top list can be made of.
 var BreakdownDims = []string{"source", "channel", "referrer", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
 	"country", "region", "city", "device", "browser", "browser_version", "os", "os_version", "language", "hostname",
-	"network", "ip", "postal", "returning", "screen", "timezone",
+	"network", "ip", "postal", "returning", "screen", "timezone", "person",
 	"page", "entry", "exit", "event", "outbound", "download", "click", "contact", "form", "search", "notfound", "prop"}
 
 // propEvent names the events behind the link, click, form and search lists.
@@ -385,7 +406,7 @@ func (s *Store) Breakdown(ctx context.Context, q Query, dim, event, key string, 
 	}
 	empty := ""
 	switch dim {
-	case "region", "city", "country", "network", "ip", "postal", "returning", "screen", "timezone":
+	case "region", "city", "country", "network", "ip", "postal", "returning", "screen", "timezone", "person":
 		empty = " AND " + ex + " <> ''"
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+sel+`, COUNT(DISTINCT v.visitor), COUNT(*), SUM(`+bounceExpr+`), SUM(v.last - v.started), SUM(v.pageviews)
@@ -702,14 +723,14 @@ func (s *Store) LiveView(ctx context.Context, siteID, now int64) (*Live, error) 
 
 const visitCols2 = `v.id, v.site_id, v.started, v.last, v.hostname, v.entry, v.exit, v.pageviews, v.events, v.engaged, v.referrer, v.source, v.channel,
 	v.utm_source, v.utm_medium, v.utm_campaign, v.utm_content, v.utm_term, v.country, v.region, v.city, v.device, v.browser, v.browser_version, v.os, v.os_version, v.language,
-	v.ip, v.network, v.asn, v.postal, v.lat, v.lon, v.client_id, v.agent, v.ref_url, v.details`
+	v.ip, v.network, v.asn, v.postal, v.lat, v.lon, v.client_id, v.agent, v.ref_url, v.details, `+noSignExpr
 
 func scanVisit(row interface{ Scan(...any) error }) (*Visit, error) {
 	var v Visit
 	var details string
 	err := row.Scan(&v.ID, &v.SiteID, &v.Started, &v.Last, &v.Hostname, &v.Entry, &v.Exit, &v.Pageviews, &v.Events, &v.Engaged, &v.Referrer, &v.Source, &v.Channel,
 		&v.UTMSource, &v.UTMMedium, &v.UTMCampaign, &v.UTMContent, &v.UTMTerm, &v.Country, &v.Region, &v.City, &v.Device, &v.Browser, &v.BrowserVersion, &v.OS, &v.OSVersion, &v.Language,
-		&v.IP, &v.Network, &v.ASN, &v.Postal, &v.Lat, &v.Lon, &v.ClientID, &v.Agent, &v.RefURL, &details)
+		&v.IP, &v.Network, &v.ASN, &v.Postal, &v.Lat, &v.Lon, &v.ClientID, &v.Agent, &v.RefURL, &details, &v.NoSign)
 	if err != nil {
 		return nil, notFound(err)
 	}
@@ -719,27 +740,28 @@ func scanVisit(row interface{ Scan(...any) error }) (*Visit, error) {
 	return &v, nil
 }
 
-// ListVisits is the latest visits in a range, newest first.
-func (s *Store) ListVisits(ctx context.Context, q Query, limit, offset int) ([]*Visit, int, error) {
+// ListVisits is the latest visits in a range, newest first, with how many
+// there are and how many of those showed no sign of a person.
+func (s *Store) ListVisits(ctx context.Context, q Query, limit, offset int) ([]*Visit, int, int, error) {
 	w, a := q.visitRange()
-	var total int
-	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM visits v WHERE `+w, a...).Scan(&total); err != nil {
-		return nil, 0, err
+	var total, noSign int
+	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(`+noSignExpr+`), 0) FROM visits v WHERE `+w, a...).Scan(&total, &noSign); err != nil {
+		return nil, 0, 0, err
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+visitCols2+` FROM visits v WHERE `+w+` ORDER BY v.started DESC, v.id DESC LIMIT ? OFFSET ?`, append(a, limit, offset)...)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, 0, err
 	}
 	defer rows.Close()
 	out := []*Visit{}
 	for rows.Next() {
 		v, err := scanVisit(rows)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, 0, err
 		}
 		out = append(out, v)
 	}
-	return out, total, rows.Err()
+	return out, total, noSign, rows.Err()
 }
 
 // GetVisit is one visit of a site with its hits in order.

@@ -113,7 +113,7 @@ export default function Dashboard() {
           { dim: 'country', label: 'Countries' }, { dim: 'region', label: 'Regions' }, { dim: 'city', label: 'Cities' }, { dim: 'language', label: 'Languages' },
         ]} />
         <Panel site={site} title="What they used" icon="monitor" tabs={[
-          { dim: 'device', label: 'Devices' }, { dim: 'browser', label: 'Browsers' }, { dim: 'os', label: 'Systems' },
+          { dim: 'device', label: 'Devices' }, { dim: 'browser', label: 'Browsers' }, { dim: 'os', label: 'Systems' }, { dim: 'person', label: 'People or robots' },
         ]} />
         {site.options.identify && <Panel site={site} title="Who they are" icon="users" tabs={[
           { dim: 'network', label: 'Networks' }, { dim: 'ip', label: 'Addresses' }, { dim: 'returning', label: 'New or back' }, ...(site.options.browser_id ? [{ dim: 'screen', label: 'Screens' }, { dim: 'timezone', label: 'Time zones' }] : []),

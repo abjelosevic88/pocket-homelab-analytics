@@ -81,6 +81,8 @@ export interface Visit {
   id: number; site_id: number; started: number; last: number; hostname: string; entry: string; exit: string; pageviews: number; events: number; engaged: number
   referrer: string; source: string; channel: string; utm_source: string; utm_medium: string; utm_campaign: string; utm_content: string; utm_term: string
   country: string; region: string; city: string; device: string; browser: string; browser_version: string; os: string; os_version: string; language: string
+  /** one page, no time on it, no scrolling, nothing done — and over: likely a robot */
+  no_sign?: boolean
   // who it was: only on sites that know who visits
   ip?: string; network?: string; asn?: number; postal?: string; lat?: number; lon?: number; client_id?: string; agent?: string; ref_url?: string
   details?: Record<string, string | number | boolean>
