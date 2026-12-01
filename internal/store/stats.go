@@ -723,7 +723,7 @@ func (s *Store) LiveView(ctx context.Context, siteID, now int64) (*Live, error) 
 
 const visitCols2 = `v.id, v.site_id, v.started, v.last, v.hostname, v.entry, v.exit, v.pageviews, v.events, v.engaged, v.referrer, v.source, v.channel,
 	v.utm_source, v.utm_medium, v.utm_campaign, v.utm_content, v.utm_term, v.country, v.region, v.city, v.device, v.browser, v.browser_version, v.os, v.os_version, v.language,
-	v.ip, v.network, v.asn, v.postal, v.lat, v.lon, v.client_id, v.agent, v.ref_url, v.details, `+noSignExpr
+	v.ip, v.network, v.asn, v.postal, v.lat, v.lon, v.client_id, v.agent, v.ref_url, v.details, ` + noSignExpr
 
 func scanVisit(row interface{ Scan(...any) error }) (*Visit, error) {
 	var v Visit
