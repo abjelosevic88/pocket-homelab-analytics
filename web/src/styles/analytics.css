@@ -718,3 +718,32 @@ b.ellipsis, span.ellipsis { display: block; }
 .vt-others .rrow { width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
 .vt-others .rlabel { gap: 10px; }
 @media (max-width: 600px) { .vt-fact { grid-template-columns: 1fr; gap: 2px; } }
+
+/* 0.11.0: Google Search (Search Console) */
+.g-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
+.g-kpis .kpi { background: var(--surface-2); border-color: transparent; }
+.g-kpis .kpi.on { border-color: var(--accent); background: var(--surface); }
+.g-list { min-height: 0; }
+.rows .num.g-date { width: 104px; white-space: nowrap; }
+.rows .num.g-state { width: 104px; }
+.g-foot { margin: 12px 8px 0; line-height: 1.55; }
+.g-foot code { font-size: 12px; word-break: break-all; }
+.g-foot > .icon { display: inline-block; vertical-align: -2px; color: var(--warning); }
+.g-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 8px 12px; font-size: 13.5px; }
+.g-sum b { font-size: 17px; font-weight: 700; margin-right: 3px; }
+.g-sum .bad b { color: var(--danger); }
+.icon.g-in { color: var(--success); }
+.icon.g-out { color: var(--danger); }
+.g-check { display: flex; gap: 8px; margin: 12px 8px 0; max-width: 460px; }
+.g-check input { flex: 1; min-width: 0; }
+.g-facts { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 14px 0 0; font-size: 13.5px; }
+.g-facts dt { color: var(--muted); }
+.g-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.g-facts code { font-size: 12px; }
+@media (max-width: 767px) {
+  .g-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g-list .num { width: 54px; }
+  .rows .num.g-date { width: 88px; }
+  .g-facts { grid-template-columns: 1fr; gap: 2px 0; }
+  .g-facts dd { margin-bottom: 8px; }
+}

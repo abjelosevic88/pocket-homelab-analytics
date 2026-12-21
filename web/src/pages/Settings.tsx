@@ -23,7 +23,7 @@ const TABS: { id: TabId; label: string; icon: string; sub: string }[] = [
   { id: 'notifications', label: 'Report & alerts', icon: 'bell', sub: 'The weekly report, and a message when far more people than usual come or a site goes quiet.' },
   { id: 'apps', label: 'Connected apps', icon: 'layers', sub: 'Pocket Mail for the report by email, Pocket Notes and Pocket Tasks to keep what the numbers say.' },
   { id: 'ai', label: 'AI', icon: 'sparkles', sub: 'Who explains the numbers: Pocket AI through Core, or your own OpenAI key.' },
-  { id: 'google', label: 'Google Search', icon: 'search', sub: 'The words people typed into Google before they came, from Google Search Console.' },
+  { id: 'google', label: 'Google Search', icon: 'search', sub: 'The words people typed into Google, your clicks and place in the results, sitemaps and which pages Google lists, from Google Search Console.' },
   { id: 'profile', label: 'Profile', icon: 'user', sub: 'Your name, email and password.' },
   { id: 'people', label: 'People', icon: 'users', sub: 'Everyone who has an account on this box. Each person has their own websites.' },
   { id: 'tokens', label: 'API & shortcuts', icon: 'key', sub: 'Personal tokens for Siri Shortcuts, scripts, dashboards and other tools.' },
@@ -282,7 +282,7 @@ function GoogleTab() {
   const missing = test?.ok ? (test.sites || []).filter(s => !s.property) : []
   return (
     <div className="stack loose">
-      <Section title="What this adds" icon="search" sub="A website never learns which words someone searched for: Google keeps that to itself and shows it only to the site's owner, in Google Search Console. With a key from your Google account, the words show on each site's page under Where they came from → Search words: what was searched, how often you were shown, your place in the results, and the clicks." />
+      <Section title="What this adds" icon="search" sub="A website never learns which words someone searched for: Google keeps that to itself and shows it only to the site's owner, in Google Search Console. With a key from your Google account, the words show on each site's page under Where they came from → Search words: what was searched, how often you were shown, your place in the results, and the clicks. Each site also gets a Google Search panel: clicks and times shown day by day, by country, device and kind of search, the sitemaps Google was given, and which of your pages are in Google and which are not, with Google's reason. The daily numbers are kept here, so they outlast the 16 months Google keeps them." />
       {on && <Section title="Connected" icon="check-circle" sub="This is the key's address. Every site you want words for must have it as a user in Search Console (step 4 below).">
         <CopyField value={settings.google_email || 'a key whose address could not be read'} label="The key's address" />
         <div className="row wrap mt">

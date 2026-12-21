@@ -36,9 +36,10 @@ type keywordsOut struct {
 }
 
 type kwEntry struct {
-	out   keywordsOut
-	props []string
-	until time.Time
+	out      keywordsOut
+	props    []string
+	sitemaps sitemapsOut
+	until    time.Time
 }
 
 func (s *Server) kwGet(key string) (kwEntry, bool) {

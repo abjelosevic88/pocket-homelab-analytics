@@ -72,6 +72,8 @@ type Client struct {
 	HTTP     *http.Client
 	TokenURL string // "" = the key's own, else Google's
 	API      string
+	// InspectAPI is where pages are inspected ("" = Google's)
+	InspectAPI string
 
 	mu     sync.Mutex
 	tokens map[string]token
@@ -178,6 +180,11 @@ func (c *Client) do(req *http.Request, out any) error {
 }
 
 func (c *Client) call(ctx context.Context, k *Key, method, path string, in, out any) error {
+	return c.callURL(ctx, k, method, strings.TrimRight(c.API, "/")+path, in, out)
+}
+
+// callURL is call for a whole address.
+func (c *Client) callURL(ctx context.Context, k *Key, method, addr string, in, out any) error {
 	tok, err := c.access(ctx, k)
 	if err != nil {
 		return err
@@ -187,7 +194,10 @@ func (c *Client) call(ctx context.Context, k *Key, method, path string, in, out 
 		b, _ := json.Marshal(in)
 		body = bytes.NewReader(b)
 	}
-	req, _ := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.API, "/")+path, body)
+	req, err := http.NewRequestWithContext(ctx, method, addr, body)
+	if err != nil {
+		return err
+	}
 	req.Header.Set("Authorization", "Bearer "+tok)
 	if in != nil {
 		req.Header.Set("Content-Type", "application/json")

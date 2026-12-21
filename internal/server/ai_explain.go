@@ -78,6 +78,19 @@ func (s *Server) digest(ctx context.Context, site *store.Site, q store.Query, sp
 	list("Browsers", "browser", 5)
 	list("Events", "event", 8)
 	list("Links to other sites", "outbound", 5)
+	if g := s.google(ctx, site, store.Query{SiteID: site.ID}, sp); g.State == "ok" && g.Totals.Impressions+g.Previous.Impressions > 0 {
+		fmt.Fprintf(&b, "\nIn Google's results (Search Console, newest day %s; Google runs two or three days behind, so the last days of the period are missing): %d clicks (before: %d), shown %d times (%d), click rate %.1f%% (%.1f%%), average place %.1f (%.1f; lower is better)\n",
+			g.LastDay, g.Totals.Clicks, g.Previous.Clicks, g.Totals.Impressions, g.Previous.Impressions, g.Totals.CTR, g.Previous.CTR, g.Totals.Position, g.Previous.Position)
+		if pg := s.googlePages(ctx, site); pg.State == "ok" && pg.Indexed+pg.NotIndexed > 0 {
+			fmt.Fprintf(&b, "Pages of the sitemaps in Google's index: %d, not in it: %d", pg.Indexed, pg.NotIndexed)
+			for _, r := range pg.Reasons {
+				if !r.Indexed {
+					fmt.Fprintf(&b, "; %d × %q", r.Pages, r.Coverage)
+				}
+			}
+			b.WriteString("\n")
+		}
+	}
 	if kw := s.keywords(ctx, site, q, sp, "query", 8); kw.State == "ok" && len(kw.Rows) > 0 {
 		fmt.Fprintf(&b, "\nWords people searched on Google before they came (%s to %s, from Google Search Console):\n", kw.From, kw.To)
 		for _, r := range kw.Rows {

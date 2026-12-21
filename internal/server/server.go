@@ -45,6 +45,11 @@ type Server struct {
 	kwMu    sync.Mutex
 	kwCache map[string]kwEntry
 
+	gsyncMu    sync.Mutex    // one copy of a site's daily numbers from Google at a time
+	gpagesMu   sync.Mutex    // one round of page checks at a time
+	groundMu   sync.Mutex    // one round over all sites at a time
+	gpagePause time.Duration // between two page checks
+
 	geo      *geo.DB
 	asn      *geo.DB             // who owns an address (DB-IP ASN Lite), for sites that know who visits
 	hits     chan store.Incoming // to the writer
@@ -85,7 +90,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 	st.NotifyHour = cfg.NotifyHour
 	return &Server{cfg: cfg, store: st, log: log, webFS: webFS, started: time.Now(), oidc: &oidcProvider{},
 		core:     core.New(cfg.CoreURL, core.Options{DB: st.DB, TokenFile: cfg.DataDir + "/core.token", UserAgent: cfg.UserAgent}),
-		resolved: map[string]resolvedURL{}, aiSem: make(chan struct{}, 3), gsc: gsc.New(), kwCache: map[string]kwEntry{}, robotBuf: map[robotKey]int{}, agentBuf: map[agentKey]agentSeen{}, served: map[agentKey]int64{},
+		resolved: map[string]resolvedURL{}, aiSem: make(chan struct{}, 3), gsc: gsc.New(), kwCache: map[string]kwEntry{}, gpagePause: 400 * time.Millisecond, robotBuf: map[robotKey]int{}, agentBuf: map[agentKey]agentSeen{}, served: map[agentKey]int64{},
 		geo:  geo.New(cfg.GeoDB, cfg.GeoDBPath, cfg.DataDir+"/geo", cfg.UserAgent, log),
 		asn:  geo.New(asnKind(cfg.GeoDB), "", cfg.DataDir+"/geo", cfg.UserAgent, log),
 		hits: make(chan store.Incoming, 20000), flushReq: make(chan chan struct{}),
@@ -196,6 +201,9 @@ func (s *Server) janitor(ctx context.Context) {
 	s.reloadSites(ctx)
 	s.dropOldSalts(ctx)
 	s.trim(ctx)
+	// Google Search Console: shortly after the start, then each hour
+	first := time.NewTimer(90 * time.Second)
+	defer first.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -204,9 +212,12 @@ func (s *Server) janitor(ctx context.Context) {
 			s.reports(ctx)
 		case <-ten.C:
 			s.alerts(ctx)
+		case <-first.C:
+			go s.googleRound(ctx)
 		case <-hour.C:
 			s.dropOldSalts(ctx)
 			s.trim(ctx)
+			go s.googleRound(ctx)
 		}
 	}
 }

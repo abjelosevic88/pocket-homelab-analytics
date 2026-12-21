@@ -14,6 +14,7 @@ import { useCrumb } from '../components/Layout'
 import { Select } from '../components/Select'
 import { Keywords, NotesSheet, PagePaths, Robots, Speed, When } from '../components/Insights'
 import { AIPanel, Journeys, Landing, Reading, Searches } from '../components/Usage'
+import { GoogleSearch } from '../components/Google'
 
 type Metric = 'visitors' | 'visits' | 'pageviews' | 'views_per_visit' | 'bounce_rate' | 'duration'
 
@@ -107,6 +108,7 @@ export default function Dashboard() {
         <Panel site={site} title="What they read" icon="file" tabs={[
           { dim: 'page', label: 'Pages', extra: 'page' }, { dim: 'entry', label: 'Came in on' }, { dim: 'exit', label: 'Left from' }, ...(site.options.not_found ? [{ dim: 'notfound', label: 'Not found' }] : []),
         ]} />
+        <GoogleSearch site={site} />
         <Landing site={site} />
         <Journeys site={site} />
         <Panel site={site} title="Where they are" icon="globe" tabs={[

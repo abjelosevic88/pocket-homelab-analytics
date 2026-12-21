@@ -66,6 +66,30 @@ export interface When { cells: number[][]; max: number; visits: number; week_sta
 export interface KeywordRow { words?: string; clicks: number; impressions: number; ctr: number; position: number }
 export interface Keywords { by?: 'query' | 'page'; state: 'ok' | 'off' | 'no_property' | 'error'; error?: string; email?: string; property?: string; seen?: string[]; from?: string; to?: string; rows: KeywordRow[]; totals?: KeywordRow; partial?: boolean; demo?: boolean }
 
+/** How a site did in Google's results (Search Console), kept day by day. */
+export interface GNum { clicks: number; impressions: number; ctr: number; position: number }
+export interface GPoint extends GNum { start: number }
+export interface GRow extends GNum { name: string }
+export interface Google {
+  state: 'ok' | 'off' | 'no_property' | 'error'; error?: string; email?: string; property?: string; seen?: string[]
+  from?: string; to?: string; interval?: string
+  totals: GNum; previous: GNum; has_previous: boolean; series: GPoint[]; previous_series: GPoint[]
+  countries: GRow[]; devices: GRow[]; types: GRow[]
+  first_day?: string; last_day?: string; last_start?: number; synced?: number; only?: string; partial?: boolean; demo?: boolean
+}
+export interface GSitemap { path: string; index?: boolean; pending?: boolean; submitted?: number; downloaded?: number; errors: number; warnings: number; pages: number; images?: number; videos?: number }
+export interface GSitemaps { state: Google['state']; error?: string; property?: string; sitemaps: GSitemap[]; not_given?: string[]; demo?: boolean }
+export interface GRich { type: string; items: number; errors?: number; warnings?: number }
+export interface GPage {
+  url: string; path: string; source: 'sitemap' | 'asked'; checked: number; indexed: boolean; coverage: string; robots?: string; indexing?: string; fetch?: string
+  crawled?: number; crawled_as?: string; google_canonical?: string; user_canonical?: string; link?: string; rich?: GRich[]; error?: string
+}
+export interface GPages {
+  state: Google['state']; error?: string; property?: string; pages: GPage[]; total: number; indexed: number; not_indexed: number; waiting: number
+  reasons: { coverage: string; indexed: boolean; pages: number }[]; rich: { type: string; pages: number; errors: number; warnings: number }[]
+  listed?: number; round_error?: string; demo?: boolean
+}
+
 /** A robot (or a page robots read): how many pages it read. Robots are never visitors. */
 export interface RobotRow { value: string; kind?: string; hits: number; pages?: number; last?: number }
 export interface Robots { rows: RobotRow[]; total: number; seen: boolean }
